@@ -2,96 +2,111 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
   <link rel="manifest" href="manifest.json" />
   <title>Keu — Catatan Keuangan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    /* Sembunyikan scrollbar di list riwayat agar tetap rapi */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen pb-24">
+<body class="bg-slate-50 text-slate-800 flex flex-col">
 
   <!-- Header -->
-  <header class="bg-teal-700 text-white px-5 pt-6 pb-16 rounded-b-3xl shadow-md">
+  <header class="bg-teal-700 text-white px-5 pt-4 pb-10 rounded-b-3xl shadow-sm shrink-0">
     <div class="max-w-md mx-auto flex justify-between items-center">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">Keu</h1>
-        <p class="text-teal-100 text-xs mt-0.5">Versi 1.0.0 • Lokal (Siap Online)</p>
+        <h1 class="text-xl font-bold tracking-tight leading-tight">Keu</h1>
+        <p class="text-teal-100 text-[11px]">Versi 1.0.1 • Lokal (Siap Online)</p>
       </div>
-      <span class="bg-teal-800/70 text-teal-100 text-xs px-3 py-1.5 rounded-full border border-teal-500/40">
+      <span class="bg-teal-800/70 text-teal-100 text-[11px] px-2.5 py-1 rounded-full border border-teal-500/40">
         ● Tersimpan
       </span>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-md mx-auto px-4 -mt-12 space-y-5">
+  <!-- Main Content (Pas 1 Layar) -->
+  <main class="max-w-md w-full mx-auto px-4 -mt-7 flex-1 flex flex-col gap-3 min-h-0 pb-4">
 
     <!-- Card Saldo -->
-    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-      <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Saldo</p>
-      <h2 id="total-saldo" class="text-3xl font-bold text-slate-900 mt-1">Rp 0</h2>
-
-      <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-slate-100">
-        <div class="bg-emerald-50 rounded-xl p-3">
-          <p class="text-[11px] font-medium text-emerald-700">↓ Pemasukan</p>
-          <p id="total-masuk" class="text-sm font-bold text-emerald-800 mt-1">Rp 0</p>
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 shrink-0">
+      <div class="flex justify-between items-end">
+        <div>
+          <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Saldo</p>
+          <h2 id="total-saldo" class="text-2xl font-bold text-slate-900 leading-tight mt-0.5">Rp 0</h2>
         </div>
-        <div class="bg-rose-50 rounded-xl p-3">
-          <p class="text-[11px] font-medium text-rose-700">↑ Pengeluaran</p>
-          <p id="total-keluar" class="text-sm font-bold text-rose-800 mt-1">Rp 0</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mt-3 pt-3 border-t border-slate-100">
+        <div class="bg-emerald-50 rounded-xl px-3 py-2">
+          <p class="text-[10px] font-medium text-emerald-700">↓ Pemasukan</p>
+          <p id="total-masuk" class="text-xs font-bold text-emerald-800 mt-0.5">Rp 0</p>
+        </div>
+        <div class="bg-rose-50 rounded-xl px-3 py-2">
+          <p class="text-[10px] font-medium text-rose-700">↑ Pengeluaran</p>
+          <p id="total-keluar" class="text-xs font-bold text-rose-800 mt-0.5">Rp 0</p>
         </div>
       </div>
     </section>
 
     <!-- Form Tambah Transaksi -->
-    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-      <h3 class="text-sm font-bold text-slate-800 mb-3">Catat Transaksi Baru</h3>
-      <form id="form-transaksi" class="space-y-3">
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 shrink-0">
+      <h3 class="text-xs font-bold text-slate-800 mb-2.5">Catat Transaksi Baru</h3>
+      <form id="form-transaksi" class="space-y-2.5">
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="btn-keluar" onclick="setJenis('keluar')"
-            class="py-2 text-xs font-semibold rounded-xl border transition bg-rose-600 text-white border-rose-600">
+            class="py-1.5 text-xs font-semibold rounded-xl border transition bg-rose-600 text-white border-rose-600">
             Pengeluaran
           </button>
           <button type="button" id="btn-masuk" onclick="setJenis('masuk')"
-            class="py-2 text-xs font-semibold rounded-xl border transition bg-slate-50 text-slate-600 border-slate-200">
+            class="py-1.5 text-xs font-semibold rounded-xl border transition bg-slate-50 text-slate-600 border-slate-200">
             Pemasukan
           </button>
         </div>
 
-        <input type="text" id="input-judul" placeholder="Keterangan (misal: Makan siang, Gaji)" required
-          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <input type="text" id="input-judul" placeholder="Keterangan (misal: Makan, Gaji)" required
+          class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
 
         <input type="number" id="input-nominal" placeholder="Nominal (contoh: 25000)" min="1" required
-          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
 
         <button type="submit"
-          class="w-full bg-teal-700 hover:bg-teal-800 active:scale-[0.98] text-white text-sm font-semibold py-2.5 rounded-xl transition shadow-sm">
+          class="w-full bg-teal-700 hover:bg-teal-800 active:scale-[0.98] text-white text-xs font-semibold py-2.5 rounded-xl transition shadow-sm">
           Simpan Transaksi
         </button>
       </form>
     </section>
 
-    <!-- Riwayat Transaksi -->
-    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-      <div class="flex justify-between items-center mb-3">
-        <h3 class="text-sm font-bold text-slate-800">Riwayat Transaksi</h3>
-        <div class="flex gap-1 bg-slate-100 p-1 rounded-lg text-[11px] font-medium">
+    <!-- Riwayat Transaksi (Hanya bagian daftar ini yang bisa scroll jika penuh) -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex-1 flex flex-col min-h-0">
+      <div class="flex justify-between items-center mb-2 shrink-0">
+        <h3 class="text-xs font-bold text-slate-800">Riwayat Transaksi</h3>
+        <div class="flex gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px] font-medium">
           <button onclick="setFilter('semua')" id="filter-semua" class="px-2 py-1 rounded-md bg-white shadow-sm text-slate-800">Semua</button>
           <button onclick="setFilter('masuk')" id="filter-masuk" class="px-2 py-1 rounded-md text-slate-500">Masuk</button>
           <button onclick="setFilter('keluar')" id="filter-keluar" class="px-2 py-1 rounded-md text-slate-500">Keluar</button>
         </div>
       </div>
 
-      <ul id="daftar-transaksi" class="divide-y divide-slate-100">
-        <!-- Item transaksi muncul di sini -->
-      </ul>
-      <p id="pesan-kosong" class="text-center text-xs text-slate-400 py-6">
-        Belum ada catatan transaksi.
-      </p>
+      <div class="flex-1 overflow-y-auto no-scrollbar">
+        <ul id="daftar-transaksi" class="divide-y divide-slate-100">
+          <!-- Item transaksi muncul di sini -->
+        </ul>
+        <p id="pesan-kosong" class="text-center text-xs text-slate-400 py-6">
+          Belum ada catatan transaksi.
+        </p>
+      </div>
     </section>
 
   </main>
@@ -115,11 +130,11 @@
       const btnKeluar = document.getElementById('btn-keluar');
 
       if (jenis === 'masuk') {
-        btnMasuk.className = 'py-2 text-xs font-semibold rounded-xl border transition bg-emerald-600 text-white border-emerald-600';
-        btnKeluar.className = 'py-2 text-xs font-semibold rounded-xl border transition bg-slate-50 text-slate-600 border-slate-200';
+        btnMasuk.className = 'py-1.5 text-xs font-semibold rounded-xl border transition bg-emerald-600 text-white border-emerald-600';
+        btnKeluar.className = 'py-1.5 text-xs font-semibold rounded-xl border transition bg-slate-50 text-slate-600 border-slate-200';
       } else {
-        btnKeluar.className = 'py-2 text-xs font-semibold rounded-xl border transition bg-rose-600 text-white border-rose-600';
-        btnMasuk.className = 'py-2 text-xs font-semibold rounded-xl border transition bg-slate-50 text-slate-600 border-slate-200';
+        btnKeluar.className = 'py-1.5 text-xs font-semibold rounded-xl border transition bg-rose-600 text-white border-rose-600';
+        btnMasuk.className = 'py-1.5 text-xs font-semibold rounded-xl border transition bg-slate-50 text-slate-600 border-slate-200';
       }
     }
 
@@ -139,6 +154,7 @@
     }
 
     function hapusTransaksi(id) {
+      if (!confirm('Yakin ingin menghapus transaksi ini?')) return;
       transaksi = transaksi.filter(t => t.id !== id);
       simpanData();
       render();
@@ -168,17 +184,17 @@
         pesanKosong.classList.add('hidden');
         dataTampil.forEach(t => {
           const li = document.createElement('li');
-          li.className = 'py-3 flex justify-between items-center gap-3';
+          li.className = 'py-2.5 flex justify-between items-center gap-3';
           const warnaNominal = t.jenis === 'masuk' ? 'text-emerald-600' : 'text-rose-600';
           const tanda = t.jenis === 'masuk' ? '+' : '-';
 
           li.innerHTML = `
             <div class="min-w-0">
-              <p class="text-sm font-medium text-slate-800 truncate">${t.judul}</p>
-              <p class="text-[11px] text-slate-400">${t.tanggal}</p>
+              <p class="text-xs font-medium text-slate-800 truncate">${t.judul}</p>
+              <p class="text-[10px] text-slate-400">${t.tanggal}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="text-sm font-bold ${warnaNominal}">${tanda} ${formatRupiah(t.nominal)}</span>
+              <span class="text-xs font-bold ${warnaNominal}">${tanda} ${formatRupiah(t.nominal)}</span>
               <button onclick="hapusTransaksi(${t.id})" class="text-slate-300 hover:text-rose-500 text-xs px-1" title="Hapus">✕</button>
             </div>
           `;
