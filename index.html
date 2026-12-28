@@ -8,6 +8,7 @@
   <title>Keu — Catatan Keuangan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     html, body {
@@ -23,16 +24,54 @@
 </head>
 <body class="bg-slate-50 text-slate-800 flex flex-col">
 
+  <!-- Layar Kunci PIN -->
+  <div id="layar-pin" class="fixed inset-0 z-50 bg-teal-800 text-white flex flex-col items-center justify-center p-6">
+    <div class="w-14 h-14 bg-teal-700 rounded-2xl flex items-center justify-center text-2xl font-bold shadow-lg mb-4 border border-teal-500/40">
+      K
+    </div>
+    <h2 class="text-lg font-bold tracking-tight">Keu Terkunci</h2>
+    <p id="pesan-pin" class="text-teal-200 text-xs mt-1 mb-6">Masukkan 4 angka PIN (default: 1234)</p>
+
+    <!-- Titik Indikator PIN -->
+    <div class="flex gap-4 mb-8">
+      <div class="w-3.5 h-3.5 rounded-full border-2 border-teal-300 transition" id="dot-0"></div>
+      <div class="w-3.5 h-3.5 rounded-full border-2 border-teal-300 transition" id="dot-1"></div>
+      <div class="w-3.5 h-3.5 rounded-full border-2 border-teal-300 transition" id="dot-2"></div>
+      <div class="w-3.5 h-3.5 rounded-full border-2 border-teal-300 transition" id="dot-3"></div>
+    </div>
+
+    <!-- Keypad Angka -->
+    <div class="grid grid-cols-3 gap-4 w-full max-w-[260px]">
+      <button onclick="tekanAngka('1')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">1</button>
+      <button onclick="tekanAngka('2')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">2</button>
+      <button onclick="tekanAngka('3')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">3</button>
+      <button onclick="tekanAngka('4')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">4</button>
+      <button onclick="tekanAngka('5')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">5</button>
+      <button onclick="tekanAngka('6')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">6</button>
+      <button onclick="tekanAngka('7')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">7</button>
+      <button onclick="tekanAngka('8')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">8</button>
+      <button onclick="tekanAngka('9')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">9</button>
+      <button onclick="bukaModalGantiPin()" class="h-14 rounded-full text-[11px] font-medium text-teal-200 active:bg-teal-700/40">Ganti</button>
+      <button onclick="tekanAngka('0')" class="h-14 rounded-full bg-teal-700/70 active:bg-teal-600 text-xl font-semibold">0</button>
+      <button onclick="hapusAngkaPin()" class="h-14 rounded-full text-lg font-medium text-teal-200 active:bg-teal-700/40">⌫</button>
+    </div>
+  </div>
+
   <!-- Header -->
   <header class="bg-teal-700 text-white px-5 pt-4 pb-10 rounded-b-3xl shadow-sm shrink-0">
     <div class="max-w-md mx-auto flex justify-between items-center">
       <div>
         <h1 class="text-xl font-bold tracking-tight leading-tight">Keu</h1>
-        <p class="text-teal-100 text-[11px]">Versi 1.1.0 • Online</p>
+        <p class="text-teal-100 text-[11px]">Versi 1.2.0 • Online</p>
       </div>
-      <span id="status-koneksi" class="bg-teal-800/70 text-teal-100 text-[10px] px-2.5 py-1 rounded-full border border-teal-500/40">
-        ● Memuat...
-      </span>
+      <div class="flex items-center gap-2">
+        <button onclick="gantiPin()" class="bg-teal-800/70 text-teal-100 text-[10px] px-2 py-1 rounded-full border border-teal-500/40" title="Ubah PIN">
+          PIN
+        </button>
+        <span id="status-koneksi" class="bg-teal-800/70 text-teal-100 text-[10px] px-2.5 py-1 rounded-full border border-teal-500/40">
+          ● Memuat...
+        </span>
+      </div>
     </div>
   </header>
 
@@ -101,21 +140,36 @@
       </form>
     </section>
 
-    <!-- Riwayat Transaksi -->
+    <!-- Panel Bawah: Tab Riwayat & Grafik -->
     <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex-1 flex flex-col min-h-0">
-      <div class="flex justify-between items-center mb-2 shrink-0">
-        <h3 class="text-xs font-bold text-slate-800">Riwayat Transaksi</h3>
-        <div class="flex gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px] font-medium">
+      <div class="flex justify-between items-center mb-2 shrink-0 gap-2">
+        <div class="flex gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px] font-semibold">
+          <button onclick="setTabBawah('riwayat')" id="tab-riwayat" class="px-2.5 py-1 rounded-md bg-white shadow-sm text-teal-800">Riwayat</button>
+          <button onclick="setTabBawah('grafik')" id="tab-grafik" class="px-2.5 py-1 rounded-md text-slate-500">Grafik</button>
+        </div>
+
+        <div id="wadah-filter" class="flex gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px] font-medium">
           <button onclick="setFilter('semua')" id="filter-semua" class="px-2 py-1 rounded-md bg-white shadow-sm text-slate-800">Semua</button>
           <button onclick="setFilter('masuk')" id="filter-masuk" class="px-2 py-1 rounded-md text-slate-500">Masuk</button>
           <button onclick="setFilter('keluar')" id="filter-keluar" class="px-2 py-1 rounded-md text-slate-500">Keluar</button>
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto no-scrollbar">
+      <!-- Konten Riwayat -->
+      <div id="konten-riwayat" class="flex-1 overflow-y-auto no-scrollbar">
         <ul id="daftar-transaksi" class="divide-y divide-slate-100"></ul>
         <p id="pesan-kosong" class="text-center text-xs text-slate-400 py-6 hidden">
           Belum ada catatan transaksi.
+        </p>
+      </div>
+
+      <!-- Konten Grafik -->
+      <div id="konten-grafik" class="hidden flex-1 flex flex-col items-center justify-center min-h-0">
+        <div class="w-full h-full max-h-[175px] flex items-center justify-center">
+          <canvas id="chart-pengeluaran"></canvas>
+        </div>
+        <p id="pesan-grafik-kosong" class="hidden text-center text-xs text-slate-400">
+          Belum ada data pengeluaran untuk ditampilkan di grafik.
         </p>
       </div>
     </section>
@@ -123,14 +177,81 @@
   </main>
 
   <script>
+    // ======= PENGATURAN SUPABASE =======
     const SUPABASE_URL = 'https://ezscizeudajpgrwcrzng.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_3Rlx8C5HeQD127zFMIryZg__RoKMIbP';
-
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // ======= LOGIKA PIN =======
+    let pinTersimpan = localStorage.getItem('keu_pin') || '1234';
+    let inputPin = '';
+
+    function updateDots() {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById('dot-' + i);
+        if (i < inputPin.length) {
+          dot.className = 'w-3.5 h-3.5 rounded-full bg-white border-2 border-white transition';
+        } else {
+          dot.className = 'w-3.5 h-3.5 rounded-full border-2 border-teal-300 transition';
+        }
+      }
+    }
+
+    function tekanAngka(angka) {
+      if (inputPin.length >= 4) return;
+      inputPin += angka;
+      updateDots();
+
+      if (inputPin.length === 4) {
+        if (inputPin === pinTersimpan) {
+          setTimeout(() => {
+            document.getElementById('layar-pin').classList.add('hidden');
+            inputPin = '';
+            updateDots();
+          }, 120);
+        } else {
+          document.getElementById('pesan-pin').textContent = 'PIN salah, coba lagi!';
+          document.getElementById('pesan-pin').className = 'text-rose-300 text-xs mt-1 mb-6 font-medium';
+          setTimeout(() => {
+            inputPin = '';
+            updateDots();
+          }, 300);
+        }
+      }
+    }
+
+    function hapusAngkaPin() {
+      inputPin = inputPin.slice(0, -1);
+      updateDots();
+    }
+
+    function gantiPin() {
+      const baru = prompt('Masukkan 4 angka PIN baru (contoh: 5678):');
+      if (!baru) return;
+      if (!/^\d{4}$/.test(baru)) {
+        alert('PIN harus terdiri dari tepat 4 angka!');
+        return;
+      }
+      pinTersimpan = baru;
+      localStorage.setItem('keu_pin', baru);
+      alert('PIN berhasil diperbarui!');
+    }
+
+    function bukaModalGantiPin() {
+      const lama = prompt('Masukkan PIN saat ini untuk mengganti:');
+      if (lama === pinTersimpan) {
+        gantiPin();
+      } else if (lama !== null) {
+        alert('PIN saat ini salah.');
+      }
+    }
+
+    // ======= LOGIKA APLIKASI KEU =======
     let jenisAktif = 'keluar';
     let filterAktif = 'semua';
+    let tabAktif = 'riwayat';
     let idSedangEdit = null;
+    let chartInstance = null;
     let transaksi = JSON.parse(localStorage.getItem('keu_data_v1')) || [];
 
     const setStatus = (teks, warna = 'text-teal-100') => {
@@ -148,6 +269,30 @@
       const angka = this.value.replace(/\D/g, '');
       this.value = angka ? new Intl.NumberFormat('id-ID').format(angka) : '';
     });
+
+    function setTabBawah(tab) {
+      tabAktif = tab;
+      const tabR = document.getElementById('tab-riwayat');
+      const tabG = document.getElementById('tab-grafik');
+      const kontenR = document.getElementById('konten-riwayat');
+      const kontenG = document.getElementById('konten-grafik');
+      const wadahFilter = document.getElementById('wadah-filter');
+
+      if (tab === 'riwayat') {
+        tabR.className = 'px-2.5 py-1 rounded-md bg-white shadow-sm text-teal-800';
+        tabG.className = 'px-2.5 py-1 rounded-md text-slate-500';
+        kontenR.classList.remove('hidden');
+        kontenG.classList.add('hidden');
+        wadahFilter.classList.remove('hidden');
+      } else {
+        tabG.className = 'px-2.5 py-1 rounded-md bg-white shadow-sm text-teal-800';
+        tabR.className = 'px-2.5 py-1 rounded-md text-slate-500';
+        kontenG.classList.remove('hidden');
+        kontenR.classList.add('hidden');
+        wadahFilter.classList.add('hidden');
+        renderGrafik();
+      }
+    }
 
     function setJenis(jenis) {
       jenisAktif = jenis;
@@ -220,6 +365,55 @@
       setStatus('● Online', 'text-emerald-200');
     }
 
+    function renderGrafik() {
+      const canvas = document.getElementById('chart-pengeluaran');
+      const pesanKosong = document.getElementById('pesan-grafik-kosong');
+
+      const pengeluaran = transaksi.filter(t => t.jenis === 'keluar');
+      if (pengeluaran.length === 0) {
+        canvas.classList.add('hidden');
+        pesanKosong.classList.remove('hidden');
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      pesanKosong.classList.add('hidden');
+
+      const perKategori = {};
+      pengeluaran.forEach(t => {
+        const kat = t.kategori || 'Lainnya';
+        perKategori[kat] = (perKategori[kat] || 0) + t.nominal;
+      });
+
+      const labels = Object.keys(perKategori);
+      const values = Object.values(perKategori);
+      const colors = ['#0f766e', '#e11d48', '#f59e0b', '#2563eb', '#7c3aed', '#059669', '#64748b'];
+
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: colors.slice(0, labels.length),
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { font: { size: 11, family: 'Inter' }, boxWidth: 12, padding: 10 }
+            }
+          }
+        }
+      });
+    }
+
     function render() {
       const daftar = document.getElementById('daftar-transaksi');
       const pesanKosong = document.getElementById('pesan-kosong');
@@ -261,6 +455,8 @@
           daftar.appendChild(li);
         });
       }
+
+      if (tabAktif === 'grafik') renderGrafik();
     }
 
     document.getElementById('form-transaksi').addEventListener('submit', async function(e) {
